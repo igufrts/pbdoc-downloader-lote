@@ -125,47 +125,6 @@ copy .env.example .env
 
 ---
 
-## Como Usar
-
-### Modo 1 — Interface Web Local (recomendado)
-
-Dê duplo-clique em **`iniciar_web.bat`** ou rode no terminal:
-
-```powershell
-python -m pbd_organizer web
-```
-
-A interface abrirá automaticamente em **http://127.0.0.1:8765**:
-1. Clique em **Login no Navegador** (ou **CPF / Senha**) e conclua o acesso ao PBdoc para salvar a sessão.
-2. Arraste sua planilha `.xlsx` / `.csv` / `.txt` (ou cole os números dos processos) e confira a prévia dos nomes finais.
-3. Ajuste as opções desejadas (ex: *Salvar todos os PDFs juntos na mesma pasta*, *Comprimir PDFs acima de 10 MB*).
-4. Clique em **Iniciar Download em Lote** e acompanhe em tempo real.
-5. Ao concluir, clique em **Exportar Planilha (.xlsx)** ou **Abrir pasta de downloads**.
-
-### Modo 2 — Linha de Comando (CLI)
-
-```powershell
-# Autenticar manualmente no navegador e salvar sessão
-python -m pbd_organizer login --modo manual
-
-# Baixar processos a partir de uma planilha .xlsx com compressão até 10 MB
-python -m pbd_organizer lote --arquivo controle_pagamentos.xlsx --pasta-unica --comprimir-mb 10
-
-# Baixar processos passando siglas diretamente
-python -m pbd_organizer lote ORG-OFN-2026/00001 ORG-PRC-2026/00002 --visible
-
-# Comprimir PDFs já baixados que estejam acima de 10 MB
-python -m pbd_organizer comprimir --max-mb 10
-
-# Organizar PDFs já baixados em pastas por Órgão/Ano, Tipo, Data ou Número
-python -m pbd_organizer organizar --criterio orgao
-
-# Abrir navegador autenticado para inspecionar seletores (F12)
-python -m pbd_organizer debug
-```
-
----
-
 ## Testes Automatizados
 
 Execute a suíte de testes unitários (cobrindo parser de texto/CSV/XLSX, layout da planilha `CONTROLE - PAGAMENTOS`, organizador com metadados, compressor PyMuPDF com verificação pixel a pixel de transparência/logo e endpoints da API Web):
