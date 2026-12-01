@@ -139,7 +139,6 @@ python -m unittest discover -s tests -v
 
 - **Nenhuma credencial ou sessão é versionada**: `.env`, `session/`, `downloads/` e `.venv/` estão protegidos no `.gitignore`.
 - Senhas digitadas na interface nunca são gravadas em `config.json`.
-- A ferramenta executa 100% localmente na máquina do usuário (`127.0.0.1`).
 
 ---
 
