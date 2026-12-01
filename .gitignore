@@ -1,0 +1,12 @@
+# Ambiente e credenciais
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Sessão autenticada e arquivos baixados
+session/
+downloads/
+*.log

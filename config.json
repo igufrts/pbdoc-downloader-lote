@@ -1,0 +1,45 @@
+{
+  "pbd": {
+    "base_url": "https://pbdoc.pb.gov.br",
+    "login_url": "https://pbdoc.pb.gov.br/siga/app/principal",
+    "exibir_url_template": "https://pbdoc.pb.gov.br/sigaex/app/expediente/doc/exibir?sigla={sigla}",
+    "pdf_url_template": "https://pbdoc.pb.gov.br/sigaex/app/arquivo/exibir?arquivo={sigla_arquivo}.pdf&completo=1",
+    "processos_url": "https://pbdoc.pb.gov.br/siga/app/principal",
+    "selectors": {
+      "username": "#username, input[name='username'], input[name='j_username']",
+      "password": "#password, input[name='password'], input[name='j_password']",
+      "submit": "button[type='submit'], input[type='submit']",
+      "busca_rapida": "input[placeholder='Número de Documento'], input[name='sigla'], input[placeholder*='Sigla']",
+      "ver_completo": "a[href*='exibirProcesso'], a:has-text('Ver Dossiê'), a:has-text('Ver Documento Completo'), a:has-text('Documento Completo')",
+      "botao_pdf": "#pdflink, a[href*='arquivo/exibir'][href*='completo=1'], a[href*='arquivo/exibir'][href*='.pdf']",
+      "lista_processos": "table tbody tr",
+      "numero_processo": "td:first-child a",
+      "download_anexo": "a.anexo, a[href*='arquivo/exibir'], a[href*='download'], a[href*='.pdf']"
+    },
+    "download_dir": "downloads",
+    "session_file": "session/storage_state.json",
+    "organizar_por": "orgao",
+    "organizar_automaticamente": false,
+    "pular_existentes": true,
+    "categorias": [
+      "Administrativo",
+      "Licitação",
+      "Pessoal",
+      "Financeiro",
+      "Contrato",
+      "Outros"
+    ],
+    "download": {
+      "headless": true,
+      "timeout": 45000,
+      "pdf_timeout": 90000,
+      "max_retries": 3,
+      "delay_between_requests": 1.5
+    }
+  },
+  "web": {
+    "host": "127.0.0.1",
+    "port": 8765
+  },
+  "credentials": {}
+}

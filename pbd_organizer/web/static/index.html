@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PBdoc — Download em Lote de Processos</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">PB</div>
+      <div>
+        <h1>PBdoc Batch Downloader</h1>
+        <p>Download em lote de PDFs completos e organização de processos</p>
+      </div>
+    </div>
+
+    <div class="session-bar">
+      <span id="session-pill" class="pill pill-neutral">Verificando sessão...</span>
+      <button id="btn-login-manual" class="btn btn-primary" type="button">Login no Navegador</button>
+      <button id="btn-login-modal" class="btn btn-outline" type="button">CPF / Senha</button>
+      <button id="btn-clear-session" class="btn btn-ghost" type="button" title="Limpar sessão salva">Sair</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="lote">Download em Lote</button>
+    <button class="tab" data-tab="organizar">Organizador</button>
+    <button class="tab" data-tab="config">Configurações &amp; Seletores</button>
+  </nav>
+
+  <div id="auth-banner" class="auth-banner hidden">
+    <span id="auth-banner-text">Autenticando no PBdoc...</span>
+    <div class="actions-bar">
+      <button id="btn-auth-confirm" class="btn btn-primary btn-sm hidden" type="button">Já fiz login — Salvar Sessão</button>
+      <button id="btn-auth-cancel" class="btn btn-danger btn-sm" type="button">Cancelar</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- ABA 1: DOWNLOAD EM LOTE -->
+    <section id="tab-lote" class="tab-panel active">
+      <div class="grid-two">
+        <!-- Entrada da lista -->
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Lista / Planilha de Processos</h2>
+            <div class="actions-bar">
+              <a class="btn btn-ghost btn-sm" href="/api/template.xlsx">Baixar Modelo (.xlsx)</a>
+              <span id="parse-summary" class="muted">Cole números ou importe sua planilha</span>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone">
+            <input id="file-input" type="file" accept=".txt,.csv,.xlsx" hidden />
+            <p><strong>Arraste sua planilha (.xlsx, .csv ou .txt)</strong> ou <button id="btn-pick-file" type="button" class="link-btn">selecione do computador</button></p>
+            <small>Detecta automaticamente colunas <strong>AP, NE, PROCESSO - PBDOC, CREDOR e HISTORICO</strong> para renomear os PDFs</small>
+          </div>
+
+          <div id="sheet-box" class="sheet-box hidden">
+            <div class="row-between">
+              <strong id="sheet-title">Planilha estruturada detectada</strong>
+              <button id="btn-clear-sheet" class="btn btn-ghost btn-sm" type="button">Voltar para lista simples</button>
+            </div>
+            <div class="field mt-12">
+              <label for="opt-template">Padrão de nome do arquivo PDF</label>
+              <input id="opt-template" type="text" value="AP {ap} - NE {ne} - Processo {processo} - Credor {credor} - {historico}" />
+              <small class="muted">Variáveis: {ap}, {ne}, {processo}, {credor}, {historico}</small>
+            </div>
+            <div id="sheet-preview" class="sheet-preview mt-12"></div>
+          </div>
+
+          <div id="manual-text-box">
+            <label class="field-label" for="processos-input">Ou cole os números (um por linha ou separados por vírgula):</label>
+            <textarea id="processos-input" rows="6" placeholder="ORG-PRC-2026/00001&#10;ORG-OFN-2026/00002&#10;ORG-MEM-2026/00003"></textarea>
+          </div>
+
+          <div class="row-between mt-12">
+            <div class="chips" id="parse-chips"></div>
+            <button id="btn-limpar-lista" class="btn btn-ghost btn-sm" type="button">Limpar</button>
+          </div>
+        </div>
+
+        <!-- Opções de execução -->
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Opções do Lote</h2>
+            <button id="btn-open-folder" class="btn btn-ghost btn-sm" type="button">Abrir pasta de downloads</button>
+          </div>
+
+          <div class="form-grid">
+            <label class="checkbox-row">
+              <input id="opt-pular" type="checkbox" checked />
+              <span>Pular processos cujo PDF completo já foi baixado</span>
+            </label>
+
+            <label class="checkbox-row">
+              <input id="opt-pasta-unica" type="checkbox" />
+              <span>Salvar todos os PDFs juntos na mesma pasta (recomendado para planilhas)</span>
+            </label>
+
+            <div class="form-row">
+              <label class="checkbox-row" style="flex:1">
+                <input id="opt-comprimir" type="checkbox" checked />
+                <span>Comprimir PDFs acima do limite (MB):</span>
+              </label>
+              <input id="opt-max-mb" type="number" min="1" max="100" step="0.5" value="10" style="max-width: 90px" />
+            </div>
+
+            <label class="checkbox-row">
+              <input id="opt-visible" type="checkbox" />
+              <span>Mostrar janela do navegador durante o download</span>
+            </label>
+
+            <div class="field">
+              <label for="opt-organizar">Organizar pastas automaticamente ao finalizar</label>
+              <select id="opt-organizar">
+                <option value="">Não organizar (manter nomes/pasta padrão)</option>
+                <option value="orgao">Por Órgão / Ano</option>
+                <option value="tipo">Por Tipo / Categoria</option>
+                <option value="data">Por Ano / Mês</option>
+                <option value="numero">Por Número do Processo</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="opt-delay">Intervalo entre processos (segundos)</label>
+              <input id="opt-delay" type="number" min="0" max="30" step="0.5" value="1.5" />
+            </div>
+          </div>
+
+          <div class="actions-bar mt-16">
+            <button id="btn-start" class="btn btn-primary btn-lg" type="button">Iniciar Download em Lote</button>
+            <button id="btn-cancel" class="btn btn-danger" type="button" disabled>Cancelar</button>
+            <button id="btn-retry-errors" class="btn btn-outline" type="button" disabled>Reprocessar Erros</button>
+            <a id="btn-download-xlsx" class="btn btn-outline disabled" href="/api/reports/latest.xlsx">Exportar Planilha (.xlsx)</a>
+            <a id="btn-download-csv" class="btn btn-outline disabled" href="/api/reports/latest.csv">Relatório CSV</a>
+          </div>
+
+          <p id="job-message" class="status-note mt-12"></p>
+        </div>
+      </div>
+
+      <!-- Progresso e Tabela -->
+      <div class="card mt-20">
+        <div class="card-header">
+          <h2>3. Progresso do Lote</h2>
+          <div class="stats-row">
+            <span class="stat stat-ok">Concluídos: <strong id="stat-concluido">0</strong></span>
+            <span class="stat stat-skip">Pulados: <strong id="stat-pulado">0</strong></span>
+            <span class="stat stat-err">Erros: <strong id="stat-erro">0</strong></span>
+            <span class="stat stat-pend">Pendentes: <strong id="stat-pendente">0</strong></span>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+          </div>
+          <span id="progress-label" class="progress-label">0%</span>
+        </div>
+
+        <div class="table-controls mt-12">
+          <input id="filter-search" type="search" placeholder="Filtrar por número, órgão ou erro..." />
+          <select id="filter-status">
+            <option value="">Todos os status</option>
+            <option value="concluido">Concluído</option>
+            <option value="baixando">Baixando</option>
+            <option value="pendente">Pendente</option>
+            <option value="pulado">Pulado</option>
+            <option value="erro">Erro</option>
+          </select>
+        </div>
+
+        <div class="table-scroll mt-12">
+          <table>
+            <thead>
+              <tr>
+                <th>Processo</th>
+                <th>Status</th>
+                <th>Órgão</th>
+                <th>Tamanho</th>
+                <th>Detalhes / Erro</th>
+              </tr>
+            </thead>
+            <tbody id="items-tbody">
+              <tr><td colspan="5" class="empty-cell">Nenhum lote iniciado ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Console de Logs -->
+      <details class="card mt-20" open>
+        <summary class="card-header clickable">
+          <h2>Console de Execução</h2>
+          <span class="muted">Atualização em tempo real</span>
+        </summary>
+        <div id="log-box" class="log-box"></div>
+      </details>
+    </section>
+
+    <!-- ABA 2: ORGANIZADOR & COMPRESSOR -->
+    <section id="tab-organizar" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Comprimir PDFs Já Baixados (até 10 MB)</h2>
+        </div>
+        <p class="muted">Reduz automaticamente o tamanho dos PDFs já salvos na pasta de downloads que estiverem acima do limite informado, preservando legibilidade.</p>
+
+        <div class="form-row mt-16">
+          <div class="field" style="max-width: 200px">
+            <label for="comp-max-mb">Limite máximo por PDF (MB)</label>
+            <input id="comp-max-mb" type="number" min="1" max="100" step="0.5" value="10" />
+          </div>
+          <button id="btn-run-compress" class="btn btn-primary" type="button">Comprimir PDFs Agora</button>
+        </div>
+        <div id="compress-result" class="status-note mt-12"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card-header">
+          <h2>Organizar Processos Já Baixados</h2>
+        </div>
+        <p class="muted">Move os PDFs baixados na pasta de downloads para uma estrutura organizada usando os metadados extraídos do PBdoc.</p>
+
+        <div class="form-row mt-16">
+          <div class="field">
+            <label for="org-criterio">Critério de organização</label>
+            <select id="org-criterio">
+              <option value="orgao">Por Órgão / Ano</option>
+              <option value="tipo">Por Tipo / Categoria</option>
+              <option value="data">Por Ano / Mês</option>
+              <option value="numero">Por Número do Processo</option>
+            </select>
+          </div>
+          <button id="btn-run-organize" class="btn btn-primary" type="button">Organizar Agora</button>
+        </div>
+        <div id="organize-result" class="status-note mt-12"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: CONFIGURAÇÕES -->
+    <section id="tab-config" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Configurações e Seletores PBdoc</h2>
+          <button id="btn-save-config" class="btn btn-primary" type="button">Salvar Configurações</button>
+        </div>
+        <p class="muted">Ajuste URLs ou seletores caso a interface do PBdoc seja atualizada.</p>
+
+        <div class="config-grid mt-16">
+          <div class="field">
+            <label for="cfg-download-dir">Pasta de downloads</label>
+            <input id="cfg-download-dir" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-login-url">URL de login</label>
+            <input id="cfg-login-url" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-exibir-url">Template URL do processo</label>
+            <input id="cfg-exibir-url" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-pdf-url">Template URL PDF completo</label>
+            <input id="cfg-pdf-url" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-sel-ver-completo">Seletor "Ver Documento Completo"</label>
+            <input id="cfg-sel-ver-completo" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-sel-botao-pdf">Seletor botão/link PDF</label>
+            <input id="cfg-sel-botao-pdf" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-timeout">Timeout de navegação (ms)</label>
+            <input id="cfg-timeout" type="number" min="5000" step="1000" />
+          </div>
+          <div class="field">
+            <label for="cfg-retries">Máximo de tentativas por processo</label>
+            <input id="cfg-retries" type="number" min="1" max="10" />
+          </div>
+        </div>
+        <div id="config-result" class="status-note mt-12"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL LOGIN AUTOMÁTICO -->
+  <div id="modal-login" class="modal hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2>Login Automático no PBdoc</h2>
+        <button id="btn-close-modal" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <p class="muted">As credenciais são usadas apenas para autenticar e salvar a sessão local. Nada é gravado em config.json.</p>
+      <div class="field mt-12">
+        <label for="login-user">CPF ou Usuário</label>
+        <input id="login-user" type="text" placeholder="Deixe vazio para usar .env" autocomplete="username" />
+      </div>
+      <div class="field mt-12">
+        <label for="login-pass">Senha</label>
+        <input id="login-pass" type="password" placeholder="Deixe vazio para usar .env" autocomplete="current-password" />
+      </div>
+      <div class="actions-bar mt-16">
+        <button id="btn-submit-auto-login" class="btn btn-primary" type="button">Autenticar e Salvar Sessão</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
